@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Joulupukin vierailu</title>
+<style>
+  :root {
+    --green: #12372a; --green2: #1d4d3b; --cream: #fbf6ea; --paper: #fffdf7;
+    --red: #b3261e; --red2: #8f1d17; --gold: #c9a227; --ink: #2b2118; --muted: #6d6256; --line: #e4d9c3;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; color: var(--ink); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--green);
+    background-image:
+      radial-gradient(circle, rgba(255,255,255,.55) 1.5px, transparent 2px),
+      radial-gradient(circle, rgba(255,255,255,.35) 1px, transparent 1.5px),
+      radial-gradient(circle, rgba(255,255,255,.25) 2px, transparent 2.5px);
+    background-size: 130px 130px, 90px 90px, 210px 210px;
+    background-position: 0 0, 40px 60px, 100px 30px;
+    background-attachment: fixed;
+  }
+  main { max-width: 620px; margin: 0 auto; padding: 28px 16px 56px; }
+  header { text-align: center; color: var(--cream); margin-bottom: 20px; }
+  header .star { font-size: 34px; color: var(--gold); line-height: 1; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 34px; margin: 6px 0 4px; font-weight: 700; letter-spacing: .3px; }
+  header p { margin: 0; opacity: .9; }
+  .card { background: var(--cream); border-radius: 16px; padding: 22px 20px; margin-bottom: 16px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+  .card h2 { font-family: Georgia, serif; font-size: 22px; margin: 0 0 12px; color: var(--red2); }
+  .visit { border: 2px dashed var(--gold); background: var(--paper); text-align: center; }
+  .visit .when { font-family: Georgia, serif; font-size: 26px; font-weight: 700; color: var(--red); margin: 4px 0; }
+  .visit .where { font-size: 18px; }
+  .small { font-size: 14.5px; color: var(--muted); }
+  label { display: block; font-weight: 600; margin: 14px 0 5px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: 14.5px; display: block; }
+  input[type=text], input[type=number], textarea {
+    width: 100%; font: inherit; color: inherit; padding: 11px 12px; border: 1.5px solid var(--line);
+    border-radius: 10px; background: #fff;
+  }
+  textarea { min-height: 76px; resize: vertical; }
+  input:focus, textarea:focus { outline: 3px solid rgba(201,162,39,.45); border-color: var(--gold); }
+  .child { background: var(--paper); border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .child-head { display: flex; justify-content: space-between; align-items: center; }
+  .child-head strong { font-family: Georgia, serif; color: var(--green2); font-size: 18px; }
+  .row { display: flex; gap: 10px; }
+  .row > div:first-child { flex: 1; }
+  .row > div:last-child { width: 96px; }
+  .child label:first-child, .row label { margin-top: 8px; }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 0; }
+  .btn { background: var(--red); color: #fff; font-weight: 700; padding: 14px 18px; width: 100%; font-size: 18px; }
+  .btn:hover { background: var(--red2); }
+  .btn[disabled] { opacity: .6; cursor: default; }
+  .btn-ghost { background: transparent; color: var(--green2); border: 1.5px dashed var(--green2); padding: 11px 14px; width: 100%; font-weight: 600; }
+  .btn-link { background: none; color: var(--red2); text-decoration: underline; padding: 4px; font-size: 15px; }
+  .pay { display: flex; gap: 10px; }
+  .pay label { flex: 1; margin: 0; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; padding: 12px; text-align: center; cursor: pointer; }
+  .pay input { position: absolute; opacity: 0; }
+  .pay input:checked + span { color: var(--red); }
+  .pay label:has(input:checked) { border-color: var(--red); background: #fff5f3; }
+  .pay label:has(input:focus-visible) { outline: 3px solid rgba(201,162,39,.45); }
+  .msg { padding: 12px 14px; border-radius: 10px; margin: 12px 0 0; }
+  .msg.err { background: #fde7e4; color: #7a1610; }
+  .msg.ok { background: #e3f1e6; color: #164a2b; }
+  .sum dt { font-weight: 700; margin-top: 12px; }
+  .sum dd { margin: 2px 0 0; white-space: pre-wrap; }
+  .center { text-align: center; }
+  footer { color: var(--cream); opacity: .8; text-align: center; font-size: 14px; margin-top: 20px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="star" aria-hidden="true">&#9733;</div>
+    <h1>Joulupukin vierailu</h1>
+    <p>Esitiedot Korvatunturin kirjanpitoon</p>
+  </header>
+
+  <div id="status" class="card center">Haetaan vierailun tietoja...</div>
+
+  <div id="content" hidden>
+    <div class="card visit">
+      <div id="greet" class="small"></div>
+      <div id="when" class="when"></div>
+      <div id="where" class="where"></div>
+      <p id="visitNote" class="small" style="margin:10px 0 0"></p>
+    </div>
+
+    <!-- Lomake -->
+    <form id="form" novalidate hidden>
+      <div class="card">
+        <h2>Lapset</h2>
+        <p class="small" style="margin-top:0">Kerro jokaisesta lapsesta, joka on paikalla. Pukki puhuttelee lapsia nimeltä.</p>
+        <div id="children"></div>
+        <button type="button" id="addChild" class="btn-ghost">+ Lisää lapsi</button>
+      </div>
+
+      <div class="card">
+        <h2>Käytännön asiat</h2>
+        <label for="adults">Montako aikuista on paikalla?</label>
+        <input type="number" id="adults" min="0" max="50" inputmode="numeric" style="max-width:120px">
+
+        <label for="gifts">Mistä pukki löytää lahjat?
+          <span class="hint">Esim. "säkissä kuistilla oven vasemmalla puolella".</span>
+        </label>
+        <textarea id="gifts" maxlength="800"></textarea>
+      </div>
+
+      <div class="card">
+        <h2>Maksu</h2>
+        <p style="margin-top:0">Vierailun hinta on <strong id="price"></strong>. Maksu hoidetaan paikan päällä.</p>
+        <div class="pay" role="radiogroup" aria-label="Maksutapa">
+          <label><input type="radio" name="pay" value="Käteinen"><span><strong>Käteinen</strong></span></label>
+          <label><input type="radio" name="pay" value="MobilePay"><span><strong>MobilePay</strong></span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="small" style="margin-top:0" id="privacy"></p>
+        <button type="submit" class="btn" id="submit">Lähetä tiedot pukille</button>
+        <div id="formMsg" class="msg err" hidden></div>
+      </div>
+    </form>
+
+    <!-- Yhteenveto -->
+    <div id="summary" class="card" hidden>
+      <div id="sumMsg" class="msg ok" style="margin:0 0 14px"></div>
+      <h2>Ilmoittamanne tiedot</h2>
+      <dl class="sum" id="sumList"></dl>
+      <p class="center" style="margin-bottom:0"><button type="button" id="edit" class="btn-link">Muokkaa tietoja</button></p>
+    </div>
+  </div>
+
+  <footer>Hyvää joulunodotusta!</footer>
+</main>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var token = decodeURIComponent(location.hash.replace(/^#/, '')).trim();
+  var visit = null;
+
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function fail(msg) {
+    $('content').hidden = true;
+    $('status').hidden = false;
+    $('status').textContent = msg;
+  }
+
+  /* ---------- lapset ---------- */
+  var childSeq = 0;
+  function addChild(data) {
+    data = data || {};
+    var id = 'c' + (++childSeq);
+    var box = el('div', { 'class': 'child' });
+
+    var head = el('div', { 'class': 'child-head' });
+    head.appendChild(el('strong', null, 'Lapsi'));
+    var rm = el('button', { type: 'button', 'class': 'btn-link' }, 'Poista');
+    rm.addEventListener('click', function () { box.remove(); renumber(); });
+    head.appendChild(rm);
+    box.appendChild(head);
+
+    var row = el('div', { 'class': 'row' });
+    var d1 = el('div'), d2 = el('div');
+    d1.appendChild(el('label', { 'for': id + 'n' }, 'Nimi'));
+    var n = el('input', { type: 'text', id: id + 'n', maxlength: '60', autocomplete: 'off', 'data-f': 'nimi' });
+    n.value = data.nimi || ''; d1.appendChild(n);
+    d2.appendChild(el('label', { 'for': id + 'a' }, 'Ikä'));
+    var a = el('input', { type: 'text', id: id + 'a', maxlength: '20', inputmode: 'numeric', autocomplete: 'off', 'data-f': 'ika' });
+    a.value = data.ika || ''; d2.appendChild(a);
+    row.appendChild(d1); row.appendChild(d2); box.appendChild(row);
+
+    box.appendChild(el('label', { 'for': id + 'k' }, 'Mistä pukki voi kehua?'));
+    var k = el('textarea', { id: id + 'k', maxlength: '500', 'data-f': 'kehu', placeholder: 'Esim. oppinut luistelemaan, auttanut pikkusiskoa' });
+    k.value = data.kehu || ''; box.appendChild(k);
+
+    box.appendChild(el('label', { 'for': id + 'm' }, 'Onko jotain, mistä pukin olisi hyvä muistuttaa?'));
+    var m = el('textarea', { id: id + 'm', maxlength: '500', 'data-f': 'muistutus', placeholder: 'Esim. hampaiden pesu, lelujen siivoaminen' });
+    m.value = data.muistutus || ''; box.appendChild(m);
+
+    $('children').appendChild(box);
+    renumber();
+  }
+
+  function renumber() {
+    var boxes = $('children').querySelectorAll('.child');
+    boxes.forEach(function (b, i) { b.querySelector('strong').textContent = (i + 1) + '. lapsi'; });
+  }
+
+  function readForm() {
+    var lapset = [];
+    $('children').querySelectorAll('.child').forEach(function (b) {
+      var o = {};
+      b.querySelectorAll('[data-f]').forEach(function (i) { o[i.getAttribute('data-f')] = i.value.trim(); });
+      if (o.nimi) lapset.push(o);
+    });
+    var pay = document.querySelector('input[name=pay]:checked');
+    return {
+      lapset: lapset,
+      aikuisia: $('adults').value.trim(),
+      lahjat: $('gifts').value.trim(),
+      maksutapa: pay ? pay.value : ''
+    };
+  }
+
+  function fillForm(v) {
+    $('children').textContent = '';
+    var ls = (v && v.lapset && v.lapset.length) ? v.lapset : [{}];
+    ls.forEach(addChild);
+    $('adults').value = v && v.aikuisia !== '' && v.aikuisia !== undefined ? v.aikuisia : '';
+    $('gifts').value = (v && v.lahjat) || '';
+    document.querySelectorAll('input[name=pay]').forEach(function (r) { r.checked = !!v && r.value === v.maksutapa; });
+  }
+
+  /* ---------- yhteenveto ---------- */
+  function showSummary(v, msg) {
+    var dl = $('sumList');
+    dl.textContent = '';
+    function add(t, d) { dl.appendChild(el('dt', null, t)); dl.appendChild(el('dd', null, d)); }
+    if (v) {
+      (v.lapset || []).forEach(function (l) {
+        var lines = [];
+        if (l.kehu) lines.push('Kehut: ' + l.kehu);
+        if (l.muistutus) lines.push('Muistutus: ' + l.muistutus);
+        add(l.nimi + (l.ika ? ', ' + l.ika : ''), lines.join('\n') || ' ');
+      });
+      if (!(v.lapset || []).length) add('Lapset', 'Ei lapsia ilmoitettu');
+      add('Aikuisia paikalla', v.aikuisia === '' || v.aikuisia === undefined ? 'Ei ilmoitettu' : String(v.aikuisia));
+      add('Lahjat', v.lahjat || 'Ei ilmoitettu');
+      add('Maksutapa', v.maksutapa + ' (' + visit.hinta + ' €, paikan päällä)');
+    } else {
+      add('Tiedot', 'Ette ehtineet täyttää esitietoja. Olkaa yhteydessä joulupukkiin.');
+    }
+    $('sumMsg').textContent = msg;
+    $('edit').hidden = visit.lukittu;
+    $('form').hidden = true;
+    $('summary').hidden = false;
+    window.scrollTo(0, 0);
+  }
+
+  function showForm() {
+    fillForm(visit.vastaus);
+    $('summary').hidden = true;
+    $('form').hidden = false;
+  }
+
+  /* ---------- lataus ---------- */
+  function render() {
+    $('greet').textContent = 'Hei ' + visit.perhe + '! Joulupukki ja tonttu saapuvat teille';
+    $('when').textContent = (visit.pvm ? visit.pvm.replace(/\.\d{4}$/, '.') + ' ' : '') + 'klo ' + visit.aika;
+    $('where').textContent = visit.osoite;
+    $('visitNote').textContent = 'Jos ajassa tai osoitteessa on virhe, ota yhteyttä' +
+      (visit.yhteys ? ': ' + visit.yhteys : ' joulupukkiin.');
+    $('price').textContent = visit.hinta + ' €';
+    $('privacy').textContent = 'Tiedot näkyvät vain joulupukille ja tontulle. Vastaukset poistetaan tietosuojasyistä viimeistään ' +
+      (visit.poisto || '31.12') + '.' + (visit.muokkausPaattyy ? ' Voit muokata vastauksia ' + visit.muokkausPaattyy + ' asti tällä samalla linkillä.' : '');
+
+    $('status').hidden = true;
+    $('content').hidden = false;
+
+    if (visit.lukittu) {
+      showSummary(visit.vastaus, 'Vastausaika on päättynyt. Tiedot on toimitettu Korvatunturille.');
+    } else if (visit.vastaus) {
+      showSummary(visit.vastaus, 'Tiedot ovat perillä Korvatunturilla. Voit muokata niitä ' + visit.muokkausPaattyy + ' asti.');
+    } else {
+      showForm();
+    }
+  }
+
+  function load() {
+    if (!token) return fail('Linkki on puutteellinen. Avaa joulupukilta saamasi linkki kokonaisena.');
+    if (typeof API_URL !== 'string' || API_URL.indexOf('http') !== 0) return fail('Sivun asetukset ovat kesken (config.js).');
+    fetch(API_URL + '?action=visit&k=' + encodeURIComponent(token), { redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) return fail(d.error || 'Tietoja ei löytynyt.');
+        visit = d;
+        render();
+      })
+      .catch(function () { fail('Yhteys Korvatunturille katkesi. Yritä hetken päästä uudelleen.'); });
+  }
+
+  /* ---------- tapahtumat ---------- */
+  $('addChild').addEventListener('click', function () { addChild(); });
+  $('edit').addEventListener('click', showForm);
+
+  $('form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var msg = $('formMsg'), btn = $('submit');
+    msg.hidden = true;
+    var data = readForm();
+    if (!data.maksutapa) {
+      msg.textContent = 'Valitse vielä maksutapa.';
+      msg.hidden = false;
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Lähetetään...';
+    fetch(API_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'save', k: token, data: data }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) throw new Error(d.error || 'Tallennus epäonnistui.');
+        visit.vastaus = d.vastaus;
+        showSummary(d.vastaus, 'Kiitos! Tiedot ovat perillä Korvatunturilla. Voit muokata niitä ' + visit.muokkausPaattyy + ' asti tällä samalla linkillä.');
+      })
+      .catch(function (e) {
+        msg.textContent = (e && e.message && e.message.indexOf('fetch') === -1 ? e.message : 'Lähetys ei onnistunut. Tarkista yhteys ja yritä uudelleen.');
+        msg.hidden = false;
+      })
+      .then(function () { btn.disabled = false; btn.textContent = 'Lähetä tiedot pukille'; });
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

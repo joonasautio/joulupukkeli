@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Pukin keikat</title>
+<style>
+  :root { --green: #12372a; --green2: #1d4d3b; --cream: #fbf6ea; --paper: #fffdf7; --red: #b3261e; --gold: #c9a227; --ink: #2b2118; --muted: #6d6256; --line: #e4d9c3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--green); color: var(--ink); font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 16px 12px 60px; }
+  header { color: var(--cream); display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  h1 { font-family: Georgia, serif; font-size: 24px; margin: 0; }
+  .stats { color: var(--cream); font-size: 15px; margin: 0 0 12px; opacity: .92; }
+  .gig { background: var(--cream); border-radius: 14px; padding: 14px; margin-bottom: 12px; border-left: 8px solid var(--gold); }
+  .gig.answered { border-left-color: #2e7d4f; }
+  .gig.paid { opacity: .72; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .time { font-family: Georgia, serif; font-size: 26px; font-weight: 700; color: var(--red); }
+  .fam { font-size: 19px; font-weight: 700; }
+  .addr { margin: 2px 0 8px; }
+  .badge { font-size: 12.5px; font-weight: 700; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+  .badge.no { background: #fbe9c8; color: #7a5200; }
+  .badge.yes { background: #dcefe2; color: #164a2b; }
+  .badge.pd { background: #2e7d4f; color: #fff; margin-left: 4px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .actions a, .actions button { font: inherit; font-weight: 600; font-size: 15px; text-decoration: none; cursor: pointer; padding: 9px 12px; border-radius: 9px; border: 1.5px solid var(--green2); background: #fff; color: var(--green2); }
+  .actions .pay { background: var(--green2); color: #fff; }
+  .kid { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; margin: 6px 0; }
+  .kid b { font-size: 18px; }
+  .kid div { white-space: pre-wrap; }
+  .lbl { font-size: 12.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); font-weight: 700; margin-top: 8px; }
+  .val { white-space: pre-wrap; }
+  .note { background: #fff3cd; border-radius: 8px; padding: 7px 10px; margin-top: 8px; white-space: pre-wrap; }
+  .refresh { font: inherit; font-weight: 700; background: var(--gold); color: #2b2118; border: 0; border-radius: 9px; padding: 9px 14px; cursor: pointer; }
+  .info { background: var(--cream); border-radius: 12px; padding: 14px; text-align: center; }
+  .stale { color: #ffd98a; font-size: 14px; margin: 0 0 10px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Pukin keikat <span id="date"></span></h1>
+    <button class="refresh" id="refresh">Päivitä</button>
+  </header>
+  <p class="stats" id="stats"></p>
+  <p class="stale" id="stale" hidden></p>
+  <div id="info" class="info">Haetaan keikkoja...</div>
+  <div id="list"></div>
+</main>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var key = decodeURIComponent(location.hash.replace(/^#/, '')).trim();
+  var CACHE = 'pukki-keikat';
+  var data = null;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function saveCache() { try { localStorage.setItem(CACHE, JSON.stringify({ t: Date.now(), d: data })); } catch (e) {} }
+  function loadCache() { try { return JSON.parse(localStorage.getItem(CACHE)); } catch (e) { return null; } }
+
+  function render() {
+    var list = $('list');
+    list.textContent = '';
+    var gigs = data.keikat || [];
+    var answered = gigs.filter(function (g) { return g.vastaus; }).length;
+    var paid = gigs.filter(function (g) { return g.maksettu; }).length;
+    $('date').textContent = data.pvm ? data.pvm.replace(/\.\d{4}$/, '.') : '';
+    $('stats').textContent = gigs.length + ' keikkaa, vastannut ' + answered + '/' + gigs.length + ', maksettu ' + paid + '/' + gigs.length;
+    $('info').hidden = gigs.length > 0;
+    if (!gigs.length) $('info').textContent = 'Ei keikkoja. Lisää rivit taulukkoon ja luo linkit.';
+
+    gigs.forEach(function (g) {
+      var v = g.vastaus;
+      var card = el('div', 'gig' + (v ? ' answered' : '') + (g.maksettu ? ' paid' : ''));
+
+      var top = el('div', 'top');
+      top.appendChild(el('span', 'time', g.aika));
+      var badges = el('span');
+      badges.appendChild(el('span', 'badge ' + (v ? 'yes' : 'no'), v ? 'Vastannut' : 'Ei vastausta'));
+      if (g.maksettu) badges.appendChild(el('span', 'badge pd', 'Maksettu'));
+      top.appendChild(badges);
+      card.appendChild(top);
+
+      card.appendChild(el('div', 'fam', g.perhe));
+      card.appendChild(el('div', 'addr', g.osoite));
+
+      var act = el('div', 'actions');
+      if (g.osoite) {
+        var nav = el('a', null, 'Reitti');
+        nav.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(g.osoite);
+        nav.target = '_blank'; nav.rel = 'noopener';
+        act.appendChild(nav);
+      }
+      if (g.puhelin) {
+        var tel = el('a', null, 'Soita ' + g.puhelin);
+        tel.href = 'tel:' + g.puhelin.replace(/[^\d+]/g, '');
+        act.appendChild(tel);
+      }
+      if (g.linkki) {
+        var cp = el('button', null, 'Kopioi perheen linkki');
+        cp.addEventListener('click', function () {
+          navigator.clipboard.writeText(g.linkki).then(function () {
+            cp.textContent = 'Kopioitu';
+            setTimeout(function () { cp.textContent = 'Kopioi perheen linkki'; }, 1500);
+          }).catch(function () { window.prompt('Kopioi linkki:', g.linkki); });
+        });
+        act.appendChild(cp);
+      }
+      card.appendChild(act);
+
+      if (g.muistiinpanot) card.appendChild(el('div', 'note', g.muistiinpanot));
+
+      if (v) {
+        card.appendChild(el('div', 'lbl', 'Lapset (' + (v.lapset || []).length + ')'));
+        (v.lapset || []).forEach(function (l) {
+          var k = el('div', 'kid');
+          k.appendChild(el('b', null, l.nimi + (l.ika ? ', ' + l.ika : '')));
+          if (l.kehu) k.appendChild(el('div', null, 'Kehu: ' + l.kehu));
+          if (l.muistutus) k.appendChild(el('div', null, 'Muistutus: ' + l.muistutus));
+          card.appendChild(k);
+        });
+        card.appendChild(el('div', 'lbl', 'Aikuisia'));
+        card.appendChild(el('div', 'val', v.aikuisia === '' || v.aikuisia === undefined ? 'Ei ilmoitettu' : String(v.aikuisia)));
+        card.appendChild(el('div', 'lbl', 'Lahjat'));
+        card.appendChild(el('div', 'val', v.lahjat || 'Ei ilmoitettu'));
+        card.appendChild(el('div', 'lbl', 'Maksu'));
+        card.appendChild(el('div', 'val', v.maksutapa + ', ' + data.hinta + ' €'));
+      }
+
+      var act2 = el('div', 'actions');
+      var pb = el('button', g.maksettu ? null : 'pay', g.maksettu ? 'Peru maksumerkintä' : 'Merkitse maksetuksi');
+      pb.addEventListener('click', function () { setPaid(g, !g.maksettu, pb); });
+      act2.appendChild(pb);
+      card.appendChild(act2);
+
+      list.appendChild(card);
+    });
+  }
+
+  function setPaid(g, val, btn) {
+    btn.disabled = true;
+    fetch(API_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'paid', key: key, k: g.k, maksettu: val }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) throw new Error(d.error);
+        g.maksettu = d.maksettu;
+        saveCache();
+        render();
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.textContent = 'Ei yhteyttä, yritä uudelleen';
+      });
+  }
+
+  function load() {
+    if (!key) { $('info').textContent = 'Avain puuttuu. Avaa pukin linkki taulukon Pukki-valikosta.'; return; }
+    if (typeof API_URL !== 'string' || API_URL.indexOf('http') !== 0) { $('info').textContent = 'Asetukset ovat kesken (config.js).'; return; }
+    $('refresh').disabled = true;
+    fetch(API_URL + '?action=list&key=' + encodeURIComponent(key), { redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) { $('list').textContent = ''; $('info').hidden = false; $('info').textContent = d.error || 'Virhe.'; return; }
+        data = d;
+        $('stale').hidden = true;
+        saveCache();
+        render();
+      })
+      .catch(function () {
+        var c = loadCache();
+        if (c && c.d) {
+          data = c.d;
+          render();
+          $('stale').textContent = 'Ei yhteyttä. Näytetään tallennetut tiedot ajalta ' + new Date(c.t).toLocaleString('fi-FI') + '.';
+          $('stale').hidden = false;
+        } else {
+          $('info').hidden = false;
+          $('info').textContent = 'Ei yhteyttä. Yritä uudelleen.';
+        }
+      })
+      .then(function () { $('refresh').disabled = false; });
+  }
+
+  $('refresh').addEventListener('click', load);
+  load();
+})();
+</script>
+</body>
+</html>
